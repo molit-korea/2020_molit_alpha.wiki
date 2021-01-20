@@ -868,6 +868,8 @@ senior_sub_pop.info()
 </code>
 </pre>
 
+<pre>
+<code>
 <class 'pandas.core.frame.DataFrame'>
 Int64Index: 110470 entries, 0 to 110469
 Data columns (total 4 columns):
@@ -880,6 +882,8 @@ Data columns (total 4 columns):
 dtypes: int64(3), object(1)
 memory usage: 4.2+ MB
 
+</code>
+</pre>
 
 
 <pre>
@@ -916,8 +920,14 @@ senior_sub_pop.head()
 </code>
 </pre>
 
+![](https://user-images.githubusercontent.com/38639197/105150413-1602fe80-5b48-11eb-905f-1c154318bffc.png)
+
 <pre>
 <code>
+# 그래프 그리기 위한 피봇테이블 생성
+senior_sub_pop2 = senior_sub_pop.pivot_table('이용 인원', ['년도','월'], aggfunc='sum')
+senior_sub_pop2.reset_index(inplace=True)
+senior_sub_pop2.head()
 </code>
 </pre>
 
