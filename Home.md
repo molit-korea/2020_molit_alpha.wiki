@@ -375,8 +375,544 @@ allbusupdown
 </code>
 </pre>
 
+-20.89
+
 <pre>
 <code>
+# 전 연령 년도별 지하철 이용 인원 합계
+allage_card_sub1= allage_card_sub.pivot_table('이용 인원','년도',aggfunc='sum')
+allage_card_sub1
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105147125-15686900-5b44-11eb-8ef8-e6b501a9d67e.png)
+
+
+<pre>
+<code>
+#지하철 증갑률 계산(2020-2019)/2019*100
+allage_card_sub1.reset_index(drop=True,inplace=True)
+allsubupdown=round((allage_card_sub1['이용 인원'][1]-allage_card_sub1['이용 인원'][0])/allage_card_sub1['이용 인원'][0]*100,2)
+allsubupdown
+</code>
+</pre>
+
+-23.74
+
+<pre>
+<code>
+# 코로나 전,후 월 별 전연령 버스 이용 증감률 구하기
+allage_bus_sub_updown=allage_card_bus.pivot_table('이용 인원','년월','년도', aggfunc='sum')
+allage_bus_sub_updown 
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105147271-4d6fac00-5b44-11eb-9984-ab748f94b4b8.png)
+
+
+<pre>
+<code>
+#버스 2019년 대비 2020년 증감률 구하기
+
+b2019 = [0, 0, 0, 0, 0]
+b19 = [58266908.0,50201719.0,60822158.0,60653528.0,62107587.0]
+b29 = [54546466.0,47107718.0,40586588.0,42281059.0,46510338.0]
+for i, (b19i, b29i) in enumerate(zip(b19, b29)):
+    b2019[i] = round((b29i - b19i)/b19i*100,2)
+
+b2019
+</code>
+</pre>
+
+[-6.39, -6.16, -33.27, -30.29, -25.11]
+
+<pre>
+<code>
+# 코로나 전,후 월 별 전연령 지하철 이용 증감률 구하기
+allage_card_sub_updown=allage_card_sub.pivot_table('이용 인원','년월','년도', aggfunc='sum')
+allage_card_sub_updown
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105147394-7a23c380-5b44-11eb-80f9-b19eb3ec82b9.png)
+
+<pre>
+<code>
+#지하철 2019년 대비 2020년 증감률 구하기
+
+s2019 = [0, 0, 0, 0, 0]
+a19 = [60217071.0,52082904.0,62617478.0,63089595.0,65066408.0]
+a29 = [57351066.0,46678500.0,39054737.0,41718144.0,46327637.0]
+for i, (a19i, a29i) in enumerate(zip(a19, a29)):
+    s2019[i] = round((a29i - a19i)/a19i*100,2)
+
+s2019
+</code>
+</pre>
+
+[-4.76, -10.38, -37.63, -33.87, -28.8]
+
+### 코로나 전,후(2019, 2020) 대중교통 이용 증감률 시각화
+
+
+<pre>
+<code>
+#화면 분할해서 그래프 생성
+plt.figure(figsize=(15,8))
+plt.subplots_adjust(hspace=0.5, wspace=0.4)
+gridshape=(4,3)
+
+#코로나 전,후 년도 별 대중교통 이용 증감률: 막대 그래프
+x1 = ['버스','지하철']
+y = [-20.89,-23.74,]
+
+loc=(0,0)
+plt.subplot2grid(gridshape, loc, colspan=2)
+plt.bar(x1, y,color='#A52A2A')
+
+xlabel = x1
+plt.ylabel('증감률')
+plt.title("코로나 전, 후 대중교통 년도 별 증감률 비교")
+plt.xticks(x1, xlabel)
+plt.yticks(sorted(y))
+
+#코로나 전,후 월 별 대중교통 이용 증감률: 꺾은선 그래프
+x=['1월','2월','3월','4월','5월']
+
+loc=(0,2)
+plt.subplot2grid(gridshape, loc, rowspan=2)
+plt.plot(x,b2019,color='#9AFE2E',marker='o',label='버스') #b2019 2019년 대비 2020년 버스 증감률 
+plt.plot(x,s2019,color='#086A87', marker='o',label='지하철') #s2019 2019년 대비 2020년 지하철 증감률 
+
+plt.legend(loc='upper right', bbox_to_anchor=(1.0, 1.0), fontsize='x-large')
+plt.title("코로나 전, 후 대중교통 월 별 증감률 비교")
+plt.xlabel("월")
+plt.ylabel("총 이용 인원")
+
+for x, y in enumerate( list(b2019) ):
+    txt = "%d%%" % y
+    plt.text(x, y, txt, fontsize=14, color='#A52A2A', 
+                    horizontalalignment='center', verticalalignment='bottom')
+for x, y in enumerate( list(s2019) ):
+    txt = "%d%%" % y
+    plt.text(x, y, txt, fontsize=14, color='#A52A2A', 
+                    horizontalalignment='center', verticalalignment='bottom')
+
+
+plt.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105147511-a50e1780-5b44-11eb-9487-74cef2c30f24.png)
+
+
+### 결과 분석
+
+* 신천지 사태로 코로나가 지역 확산 되었던 3월에 전년 대비 대중교통 이용률이 급격하게 줄어들음(버스:33% 감소, 지하철:37% 감소)
+* 2월부터 전년 대비 지하철 이용 감소폭이 버스 이용 감소폭보다 컸음
+* 코로나 전(2019),후(2020) 버스 이용 증감률 -20.89%
+* 코로나 전(2019),후(2020) 지하철 이용 증감률 -23.74%
+* 전체적으로 버스보다 지하철 이용량이 더 줄어들음.
+
+
+## 2. 코로나 데이터 분석을 통한 고령층의 코로나 치명성 검증
+
+<pre>
+<code>
+# 데이터 불러오기 : covid_TimeAge.csv
+covid_TimeAge = pd.read_csv('../data/TimeAge.csv')
+
+# 컬럼명 변경 : 테이블 정의서 참고
+covid_TimeAge.columns = ['날짜','시간','환자의 나이','누적 확진자 수','누적 사망자 수']
+
+# 불필요한 컬럼 제거
+covid_TimeAge.drop(['시간'], axis=1, inplace=True)
+
+covid_TimeAge.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105147745-ef8f9400-5b44-11eb-9e15-aa352ee45521.png)
+
+<pre>
+<code>
+# 마지막 집계일(2020.06.30)만 추출
+total_0630 = covid_TimeAge[covid_TimeAge['날짜']=='2020-06-30']
+
+# 연령대별 치료일수 비교
+# 나이 중 숫자만 비교하기 위해 추출
+total_0630['나이_int'] = total_0630['환자의 나이'].apply(lambda x : x[:-1]).astype('int')
+
+## Age_Group 추가
+def age(x):
+    if x <= 10 : return '미성년자'
+    elif x <= 30: return '청년층'
+    elif x <= 50 : return '중년층'
+    else: return '고령층'
+        
+total_0630['연령층'] = total_0630['나이_int'].apply(age)
+
+# 컬럼 추가
+total_0630['누적 확진자 수 비율'] = round(total_0630['누적 확진자 수']/(total_0630['누적 확진자 수'].sum()) * 100,2)
+total_0630['누적 사망자 수 비율'] = round(total_0630['누적 사망자 수']/(total_0630['누적 사망자 수'].sum()) * 100,2)
+
+total_0630.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105147833-0b933580-5b45-11eb-82e9-d875b201fdb2.png)
+
+
+## 연령별 누적 확진자 수 및 누적 사망자 수
+
+<pre>
+<code>
+# line charts : 연령별 누적 확진자 수 추이 그래프
+fig = px.bar(covid_TimeAge, x='날짜', y='누적 확진자 수', 
+             color = "환자의 나이", color_discrete_sequence = px.colors.qualitative.Pastel)
+
+fig.update_layout(title='<b>연령별 누적 확진자 수 추이</b>', 
+                  plot_bgcolor="#FFFFFF",yaxis_gridcolor = '#D5D5D5')
+
+fig.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105148010-3aa9a700-5b45-11eb-9005-7a6346469427.png)
+
+<pre>
+<code>
+# pie chart :연령별 확진자 비중
+fig = px.pie(total_0630, names='연령층' ,values='누적 확진자 수', 
+             title='<b>연령별 확진자 수(2020.06.30)</b>',
+             color_discrete_sequence = px.colors.colorbrewer.Set2)
+                
+fig.update_traces(textinfo='percent+label', textfont_size=13, hole=.3)
+
+fig.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105148099-56ad4880-5b45-11eb-9b2e-d39de22e9d3c.png)
+
+<pre>
+<code>
+# line charts :연령별 누적 확진자 수 추이 그래프
+fig = px.bar(covid_TimeAge, x='날짜', y='누적 사망자 수', 
+             color = "환자의 나이", color_discrete_sequence = px.colors.qualitative.Pastel)
+
+fig.update_layout(title='<b>연령별 누적 사망자 수 추이</b>', 
+                  plot_bgcolor="#FFFFFF", yaxis_gridcolor = '#D5D5D5')
+
+fig.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105148307-95db9980-5b45-11eb-8576-cde99644c5d9.png)
+
+
+<pre>
+<code>
+# pie chart : 연령별 사망자 비중
+fig = px.pie(total_0630, names='연령층' ,values='누적 사망자 수',
+             title='<b>연령별 사망자 수 (2020.06.30)</b>',
+             color_discrete_sequence = px.colors.colorbrewer.Set2)
+                
+fig.update_traces(textinfo='percent+label', textfont_size=13, hole=.3)
+
+fig.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105148432-b60b5880-5b45-11eb-9a70-c1492ca5c416.png)
+
+
+### 결과 분석
+
+* 2020년 6월 30일을 기준으로 연령별 확진자 수는 청년층(38%, 4,858명), 중년층(31%, 3,967명), 고령층(24%, 3,074명), 미성년자(7%, 901명) 순
+* 반면, 2020년 6월 30일을 기준으로 연령별 사망자 수를 보았을 때 고령층이 전체 사망자(282명) 중 92.9%(262명)으로 압도적으로 많음
+* 고령층은 다른 연령군보다 코로나가 생사에 치명적
+
+
+## 연령별 치사율 비교
+
+<pre>
+<code>
+# 치사율 컬럼 추가(소수점 둘째 자리까지만 표시)
+covid_TimeAge['치사율'] = round(covid_TimeAge['누적 사망자 수']/covid_TimeAge['누적 확진자 수']*100, 2)
+</code>
+</pre>
+
+<pre>
+<code>
+# 치사율 그래프
+# 데이터 전처리
+# 불필요한 컬럼 제외 및 순서 변경
+covid_ifr = covid_TimeAge[['날짜','환자의 나이','치사율']]
+
+# 연령별 치사율 추이 데이터 프레임 생성
+covid_ifr = covid_ifr.pivot_table('치사율','날짜','환자의 나이')
+
+# line charts
+layout = go.Layout(
+    title="<b>Covid-19 IFR(Infection Fatality Rate) by age</b>",    
+    plot_bgcolor="#FFFFFF",
+    hovermode="x",
+    xaxis=dict(title="날짜", 
+               linecolor="#A6A6A6",
+               showspikes=True,
+               spikethickness=2,
+               spikedash="dot",
+               spikecolor="#8C8C8C",
+               spikemode="across"),
+    yaxis=dict(title="IFR",
+               gridcolor = '#D5D5D5',
+               linecolor="#A6A6A6"))
+
+covid_ifr.iplot(layout=layout, width=3, color = px.colors.colorbrewer.Spectral)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105148600-ebb04180-5b45-11eb-9b8d-37731de4970a.png)
+
+### 결과 분석
+
+* 시간이 흐름에 따라, 연령이 높아짐에 따라 치사율이 높아짐
+* 3,4월의 대구, 경북 지역의 신천지 교회발 집단 감염 확산 이후로 80대의 치사율이 치솟음
+* 5,6월에 접어들면서 코로나의 확산속도 및 감염추세가 완화되면서 각 연령별 치사율도 유지 및 감소 추세지만, 여전히 고령자의 치사율은 높은 상태로 유지되는 편
+* 코로나가 다시 집단감염으로 확산하게 된다면 고연령층의 치사율은 다시 높아질 가능성 존재
+
+## 연령별 코로나 평균 치료일수
+
+
+<pre>
+<code>
+# 데이터 불러오기 : covid_PatientInfo.csv
+covid_PatientInfo = pd.read_csv('../data/PatientInfo.csv')
+
+# 컬럼명 변경 : 테이블 정의서 참고
+covid_PatientInfo.columns = ['ID','성별','나이','국가','지방','도시',
+                             '감염경로','감염시킨 사람의 ID','사람들과의 접촉 수',
+                             '증상 발현 날짜','확진날짜','퇴원날짜','사망날짜','격리상태']
+
+# 필요 컬럼만 추출하여 변수에 저장
+covid_hospital=covid_PatientInfo[['나이','확진날짜','퇴원날짜']]
+
+# 결측치 제거
+covid_hospital = covid_hospital.dropna(axis=0)
+
+# Age 열 추가 
+covid_hospital['Age'] = covid_hospital['나이'].apply(lambda x : x[:-1]).astype('int')
+
+# 연령층 열 추가
+def age(x):
+    if x <= 10 : return '미성년자'
+    elif x <= 30: return '청년층'
+    elif x <= 50 : return '중년층'
+    else: return '고령층'
+        
+covid_hospital['연령층'] = covid_hospital['Age'].apply(age)
+
+covid_hospital.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105148818-27e3a200-5b46-11eb-9737-e2e7531dbf46.png)
+
+<pre>
+<code>
+# 결측치 제거
+covid_hospital = covid_hospital.dropna(axis=0)
+
+# 계산하기 위해 날짜 변환
+covid_hospital['확진날짜']=pd.to_datetime(covid_hospital['확진날짜'])
+covid_hospital['퇴원날짜']=pd.to_datetime(covid_hospital['퇴원날짜'])
+
+# 치료일수 계산(치료일수 = 퇴원날짜 - 확진날짜)
+covid_hospital['치료일수'] = covid_hospital['퇴원날짜'] - covid_hospital['확진날짜']
+
+# 확진날짜 5월달 까지만
+covid_hospital = covid_hospital[covid_hospital['확진날짜']<='2020-05-30']
+
+# 치료일수 숫자로 변환
+covid_hospital['치료일수']=round(pd.to_numeric(covid_hospital['치료일수'].dt.days, downcast='integer'),2)
+
+# 시각화
+# 연령층별 치료일수 평균 도출
+age_group_period = covid_hospital[['치료일수','연령층']].groupby(by='연령층').mean()
+
+# 연령순으로 변경
+age_group_period = age_group_period.reindex(index=['미성년자','청년층','중년층','고령층'])
+
+# 인덱스 정리
+age_group_period =  age_group_period.reset_index()
+</code>
+</pre>
+
+<pre>
+<code>
+# 연령별 평균 치료일수 그래프
+fig = px.bar(age_group_period, x='연령층', y='치료일수',
+             color='연령층', color_discrete_sequence = px.colors.colorbrewer.Set2)
+
+fig.update_layout(title='<b>연령층별 평균 치료일수</b>', plot_bgcolor="#FFFFFF")
+
+fig.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105148963-56fa1380-5b46-11eb-87ea-432969f64d62.png)
+
+
+### 결과 분석
+
+* 미성년자(0-10세), 청년층(20-30대), 중년층(40-50대), 고령층(60세 이상)으로 연령대를 구분하여 평균 치료일수를 계산
+  * 중년층(23.85일), 청년층(23.41일), 미성년자(21.68일) 순
+  * 고령층이 압도적으로 치료일수(약 30일, 29.96일)가 길었음
+  * 결론적으로, 연령이 높을수록 치료일수도 길어진다는 사실 알 수 있었음
+
+
+# 3. 고령층 지하철 이용현황
+
+## 서울시 대중교통 이용인원 중 고령자 비율
+
+
+<pre>
+<code>
+# 전연령 년도 년월 이용인원 나와 있는 파일(allage_card_sub) 확인
+allage_card_sub
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105149162-96c0fb00-5b46-11eb-82cf-8966b2141e87.png)
+
+
+<pre>
+<code>
+#pivot_table로 불러올 시 이용자 유형 코드에 0(숫자)이 붙어서 인덱스가 붙는 오류 확인
+allage_card_sub_total = allage_card_sub.pivot_table('이용 인원','이용자 유형 코드',aggfunc='sum')
+allage_card_sub_total
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105149264-b2c49c80-5b46-11eb-8d18-3afecda5d2ac.png)
+
+<pre>
+<code>
+#01 같이 0(숫자)이 붙은 인덱스 다시 한자리수로 변경
+allage_card_sub_total.rename(index={'01':1,'03':3,'04':4,'05':5,'06':6,'07':7},inplace=True)
+allage_card_sub_total
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105149369-cff96b00-5b46-11eb-8b6b-f6528154a34e.png)
+
+<pre>
+<code>
+#다시 피벗테이블로 이용자 유형 코드 별 총 이용 인원 합산
+allage_card_sub_total1 = allage_card_sub_total.groupby(by='이용자 유형 코드').sum()
+allage_card_sub_total1
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105149534-f9b29200-5b46-11eb-8d07-472b36715e3c.png)
+
+<pre>
+<code>
+# 이용자 유형 별 대중교통 이용 파이 그래프 그리기
+labels = ['일반인','어린이','청소년','경로','장애인','국가유공자','외국인']
+values=allage_card_sub_total1['이용 인원']
+
+fig = go.Figure(data=[go.Pie(labels=labels, values=values, hole=.3,textinfo='label+percent',
+                             insidetextorientation='radial')])
+fig.update_layout(title_text="이용자 유형 별 지하철 이용 비율")
+fig.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105149721-33839880-5b47-11eb-9743-d527016d81a9.png)
+
+### 결과 분석
+
+* 일반인을 제외하면 전체 이용자 유형 중 경로자 지하철 이용률이 제일 높았음
+
+## 고령층의 서울시 지하철 이용인원 비교
+
+<pre>
+<code>
+senior_card_sub
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105149889-64fc6400-5b47-11eb-9ab3-8b6c8be84e27.png)
+
+<pre>
+<code>
+# 그래프를 그릴 때 필요한 열만 추출
+senior_sub_pop = senior_card_sub[['년도','년월','시군구','이용 인원']]
+</code>
+</pre>
+
+<pre>
+<code>
+senior_sub_pop
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105149995-85c4b980-5b47-11eb-82f1-2cc16998a3ac.png)
+
+<pre>
+<code>
+# 데이터 타입 확인
+senior_sub_pop.info()
+</code>
+</pre>
+
+<class 'pandas.core.frame.DataFrame'>
+Int64Index: 110470 entries, 0 to 110469
+Data columns (total 4 columns):
+ #   Column  Non-Null Count   Dtype 
+---  ------  --------------   ----- 
+ 0   년도      110470 non-null  int64 
+ 1   년월      110470 non-null  int64 
+ 2   시군구     110470 non-null  object
+ 3   이용 인원   110470 non-null  int64 
+dtypes: int64(3), object(1)
+memory usage: 4.2+ MB
+
+
+
+<pre>
+<code>
+# '년월' 형 변환
+#     - 변환 예시 : 201901 -> 1, 202001 -> 1
+#     - 데이터 타입 int -> 문자 형태로 변화시키기    
+    
+senior_sub_pop['년월'] = [str(value) for value in senior_sub_pop['년월']]
+</code>
+</pre>
+
+<pre>
+<code>
+# '년월' 열 분리 후 '월' 열 추가
+month = []
+
+for m in senior_sub_pop['년월']:
+    month.append(m[-1])
+    
+senior_sub_pop['월'] = month
+senior_sub_pop.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105150128-b73d8500-5b47-11eb-83ff-9a37991ce010.png)
+
+<pre>
+<code>
+# 열 정리 - '년월' 열 삭제, 순서 재배열
+# 열 순서 변경
+senior_sub_pop = senior_sub_pop[['년도','월','시군구','이용 인원']]
+senior_sub_pop.head()
 </code>
 </pre>
 
@@ -384,6 +920,7 @@ allbusupdown
 <code>
 </code>
 </pre>
+
 
 <pre>
 <code>
