@@ -1078,6 +1078,204 @@ pop2019.head()
 </code>
 </pre>
 
+![](https://user-images.githubusercontent.com/38639197/105257710-b0585600-5bcb-11eb-8183-2249dcd60f22.png)
+
+
+<pre>
+<code>
+# 구별로 전연령 유동인구 수 합산 : pop2019_all_gu
+pop2019_all_gu = pop2019.groupby(pop2019.시군구)[['유동인구 수']].sum()
+
+# 전연령 유동인구 수 기준으로 내림차순 정렬
+pop2019_all_gu.sort_values('유동인구 수',ascending=False).head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105257714-b0f0ec80-5bcb-11eb-8385-25b757f52c41.png)
+
+<pre>
+<code>
+# 2019년 구별로 60대 이상 고령자 유동인구 수 추출
+
+# pop2019_seoul에서 나이대가 60대 이상인 행 추출 
+# 데이터 프레임 생성 : pop60, pop65, pop70
+pop60 = pop2019_seoul[pop2019_seoul['나이대']=='age_60']
+pop65 = pop2019_seoul[pop2019_seoul['나이대']=='age_65']
+pop70 = pop2019_seoul[pop2019_seoul['나이대']=='age_70']
+
+# 데이터 병합 : pop2019_old_kt
+pop2019_old_kt = pd.concat([pop60,pop65,pop70])
+
+# pop2019_skt에서 나이대가 60대 이상인 행 추출
+# 데이터 프레임 생성 : pop60, pop70
+pop60 = pop2019_skt[pop2019_skt['나이대']==60]
+pop70 = pop2019_skt[pop2019_skt['나이대']==70]
+
+# 데이터 병합 : pop2019_old_skt
+pop2019_old_skt = pd.concat([pop60,pop70])
+
+# pop2019_old_kt, pop2019_old_skt 데이터 병합하기 위해 필요한 열만 추출
+pop2019_old_kt2 = pop2019_old_kt[['일자','시군구','유동인구 수']]
+pop2019_old_skt2 = pop2019_old_skt[['일자','시군구','유동인구 수']]
+
+# pop2019_kt, pop2019_skt 데이터를 행 병합 : pop2019_old
+pop2019_old = pd.concat([pop2019_old_kt2,pop2019_old_skt2])
+
+# pop2019_old.head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 구별로 고령자 유동인구 수 합산 : pop2019_old_gu 
+pop2019_old_gu = pop2019_old.groupby(pop2019_old.시군구)[['유동인구 수']].sum()
+
+# 유동인구 수 기준으로 내림차순 정렬
+# pop2019_old_gu.sort_values('유동인구 수',ascending=False).head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 전연령 유동인구와 고령자 유동인구 데이터 열로 병합
+# 인덱스 해제
+pop2019_all_gu.reset_index(inplace=True)
+pop2019_old_gu.reset_index(inplace=True)
+
+# 컬럼명 변경
+pop2019_all_gu.rename(columns = {'유동인구 수':'전연령_유동인구_2019'}, inplace=True)
+pop2019_old_gu.rename(columns = {'유동인구 수':'고령_유동인구_2019'}, inplace=True)
+
+# 구를 기준으로 열 병합 : pop2019__gu
+pop2019_gu = pd.merge(pop2019_all_gu, pop2019_old_gu, on='시군구', left_index=True)
+
+pop2019_gu.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105257840-ef86a700-5bcb-11eb-9d67-7c0ad5e4f0e7.png)
+
+
+<pre>
+<code>
+# 2020년 전연령 유동인구 데이터 전처리 (1~5월)
+
+# 행정동 코드를 기준으로 2020 유동인구 데이터에 '동명', '시', '구' 열 추가 후 재할당
+pop2020_kt = pd.merge(pop2020_kt, loc, on='행정동 코드')
+
+# '시'가 서울특별시인 곳만 추출  : pop2020_seoul
+pop2020_seoul = pop2020_kt[pop2020_kt['시']=='서울특별시']
+
+## kt와 skt 유동인구 데이터 병합을 위해 필요한 열만 저장
+pop2020_all_kt = pop2020_seoul[['일자','시군구','유동인구 수']]
+pop2020_all_skt = pop2020_skt[['일자','시군구','유동인구 수']]
+
+# pop2020_kt, pop2020_skt 데이터를 행 병합 : pop2020
+pop2020 = pd.concat([pop2020_all_kt,pop2020_all_skt])
+
+# pop2020.head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 구별로 전연령 유동인구 수 합산 후 pop2020_all_gu 로 저장
+pop2020_all_gu = pop2020.groupby(pop2020.시군구)[['유동인구 수']].sum()
+
+# 전연령 유동인구 수 기준으로 내림차순 정렬
+pop2020_all_gu.sort_values('유동인구 수',ascending=False).head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105257915-17760a80-5bcc-11eb-872e-12a196067e3e.png)
+
+<pre>
+<code>
+# 2020년 구별로 60대 이상 고령자 유동인구 수 추출
+
+# pop2020_seoul에서 나이대가 60대 이상인 행만 추출
+# 데이터 프레임 생성 : pop60, pop65, pop70
+pop60 = pop2020_seoul[pop2020_seoul['나이대']=='age_60']
+pop65 = pop2020_seoul[pop2020_seoul['나이대']=='age_65']
+pop70 = pop2020_seoul[pop2020_seoul['나이대']=='age_70']
+
+# 데이터 병합 : pop2020_old_kt
+pop2020_old_kt = pd.concat([pop60,pop65,pop70])
+
+# pop2020_skt에서 나이대가 60대 이상인 행만 추출
+pop60 = pop2020_skt[pop2020_skt['나이대']==60]
+pop70 = pop2020_skt[pop2020_skt['나이대']==70]
+
+# 데이터 병합 : pop2020_old_skt
+pop2020_old_skt = pd.concat([pop60,pop70])
+
+# pop2020_old_kt, pop2020_old_skt 데이터 병합하기 위해 필요한 열만 추출
+pop2020_old_kt2 = pop2020_old_kt[['일자','시군구','유동인구 수']]
+pop2020_old_skt2 = pop2020_old_skt[['일자','시군구','유동인구 수']]
+
+# pop2020_kt, pop2020_skt 데이터를 행 병합 : pop2020_old
+pop2020_old = pd.concat([pop2020_old_kt2,pop2020_old_skt2])
+
+# pop2020_old.head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 구별로 고령자 유동인구 수 합산 : pop2020_old_gu
+pop2020_old_gu = pop2020_old.groupby(pop2020_old.시군구)[['유동인구 수']].sum()
+
+# 고령자 유동인구 수 기준으로 내림차순 정렬
+# pop2020_old_gu.sort_values('유동인구 수',ascending=False).head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 전연령 유동인구와 고령자 유동인구 데이터 열로 병합
+# 인덱스 해제
+pop2020_all_gu.reset_index(inplace=True)
+pop2020_old_gu.reset_index(inplace=True)
+
+# 컬럼명 변경
+pop2020_all_gu.rename(columns = {'유동인구 수':'전연령_유동인구_2020'}, inplace=True)
+pop2020_old_gu.rename(columns = {'유동인구 수':'고령_유동인구_2020'}, inplace=True)
+
+# 구를 기준으로 열 병합 후 pop2020_gu로 저장
+pop2020_gu = pd.merge(pop2020_all_gu, pop2020_old_gu, on='시군구', left_index=True)
+
+pop2020_gu.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105258022-3e344100-5bcc-11eb-957b-025cfb55f7a8.png)
+
+<pre>
+<code>
+# 사용할 데이터셋 : pop2019_gu , pop2020_gu
+# pop2019_gu.head()
+
+# 2019년
+# 전연령 유동인구 수와 60대 이상 고령자 유동인구 수 상관관계 분석
+sns.lmplot(x='고령_유동인구_2019', y='전연령_유동인구_2019',
+          data=pop2019_gu, height=8)
+plt.title("2019년 전연령 유동인구 수와 고령자 유동인구 수 상관관계", size = 15)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105258116-6328b400-5bcc-11eb-986f-b97995d918a5.png)
+
+<pre>
+<code>
+# 구체적인 상관계수 확인
+np.corrcoef(pop2019_gu['고령_유동인구_2019'], pop2019_gu['전연령_유동인구_2019'])
+# 결과 : 높은 상관관계 
+</code>
+</pre>
+
+array([[1.        , 0.89264262],
+       [0.89264262, 1.        ]])
+
 <pre>
 <code>
 </code>
