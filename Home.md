@@ -931,6 +931,192 @@ senior_sub_pop2.head()
 </code>
 </pre>
 
+![](https://user-images.githubusercontent.com/38639197/105256874-f44a5b80-5bc9-11eb-9dab-f61a28ec7efe.png)
+
+
+<pre>
+<code>
+# 묶음 세로 막대그래프 - seaborn
+
+sns.barplot(x='월', y='이용 인원', hue='년도', data=senior_sub_pop2, dodge=True, palette='Set2') # default : dodge=True
+plt.rcParams['figure.figsize'] = [13,8]
+plt.title('고령자 지하철 이용인원 비교', fontsize=15)
+
+plt.legend(fontsize=15, loc=3)
+
+for x, y in enumerate(list(senior_sub_pop2['이용 인원'])):
+    t = 0
+    if x > 4:
+        x = x - 5 
+        t = 0.4   
+    txt = "%d" % y
+    plt.text(x-0.2 + t, y, txt, fontsize=13, color='#ff0000', 
+                    horizontalalignment='center', verticalalignment='bottom')
+    
+
+plt.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105257140-7e92bf80-5bca-11eb-868d-e11dd6240258.png)
+
+### 코로나 관련 주요 이슈
+
+* 1월 말 첫 확진자 발생
+* 2월 후반 대구 신천지 교회 발 대규모 감염자 발생, 지역사회 불안 확산
+* 3월 22일 ~4월 19일 강력한 사회적 거리두기 시행
+* 5월 6일부터 '생활 속 거리두기' 시행
+
+### 결과해석
+
+* 2019년 대비 2020년 1~5월 모두 고령층 지하철 이용인원이 감소 추세
+* 코로나 확산세가 가장 심했던 3월의 이용인원이 가장 적음
+* 강력한 사회적 거리두기의 영향으로 지하철 이용인원 감소세는 4월까지 계속 이어짐.
+* 5월부터는 생활 속 거리두기가 시행되고 황금 연휴가 겹치면서 전년 대비 감소비중이 3~4월에 비해 적음
+
+# 4. 유동인구와 코로나 감염과의 상관관계 분석
+
+# 가설 검증 : 유동인구 수가 많은 지역에 코로나 감염자 수도 많을 것이다
+
+## 서울시 자치구별 전체 유동인구와 고령 유동인구 상관관계 분석
+
+<pre>
+<code>
+# 행정동 코드 파일 불러오기 : adstrd_master.csv
+# 변수명 : loc
+loc = pd.read_csv('../data/adstrd_master.csv')
+
+# 컬럼명 변경
+loc.columns = ['행정동 코드', '동명', '시', '시군구']
+
+loc.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105257406-0e386e00-5bcb-11eb-85ce-ab473ac47ef4.png)
+
+<pre>
+<code>
+# 2019년 1~3월 유동인구 파일(KT) 불러오기 : fpopl_2019.csv
+# 변수명 : pop2019_kt
+pop2019_kt = pd.read_csv('../data/fpopl_2019.csv')
+
+# 컬럼명 변경
+pop2019_kt.columns = ['일자', '시간대', '성별', '나이대', '행정동 코드', '유동인구 수']
+
+# 결과 확인
+# pop2019_kt.head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 2019년 4, 5월 유동인구 파일(SKT) 불러오기 : FLT_SEOUL_04MONTH.csv, 'FLT_SEOUL_05MONTH.csv
+skt_4 = pd.read_csv('../data/FLT_SEOUL_04MONTH.csv')
+skt_5 = pd.read_csv('../data/FLT_SEOUL_05MONTH.csv')
+
+# 4,5월 데이터 병합 : pop2019_skt
+pop2019_skt = pd.concat([skt_4, skt_5])
+
+# 컬럼명 변경
+pop2019_skt.columns = ['일자', '시간대', '나이대', '성별', '시', '시군구', '유동인구 수']
+
+# 결과 확인
+# pop2019_skt.head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 2020년 1~3월 유동인구 파일 불러오기 : fpopl_2020.csv
+# 변수명 : pop2020
+pop2020_kt = pd.read_csv('../data/fpopl_2020.csv')
+
+# 컬럼명 변경
+pop2020_kt.columns = ['일자', '시간대', '성별', '나이대', '행정동 코드', '유동인구 수']
+
+# 결과 확인
+# pop2020_kt.head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 2020년 4, 5월 유동인구 파일(SKT) 불러오기 : Floating_Population_2004.csv, Floating_Population_2005.csv
+skt_4 = pd.read_csv('../data/Floating_Population_2004.csv')
+skt_5 = pd.read_csv('../data/Floating_Population_2005.csv')
+
+# 4,5월 데이터 병합 : pop2020_skt
+pop2020_skt = pd.concat([skt_4, skt_5])
+
+# 컬럼명 변경
+pop2020_skt.columns = ['일자', '시간대', '나이대', '성별', '시', '시군구', '유동인구 수']
+
+# 결과 확인
+# pop2020_skt.head()
+</code>
+</pre>
+
+<pre>
+<code>
+# 2019년 전연령 유동인구 데이터 전처리 (1~5월)
+
+# 행정동 코드를 기준으로 2019 유동인구 데이터에 '동명', '시', '구' 열 추가 후 병합
+pop2019_kt = pd.merge(pop2019_kt, loc, on='행정동 코드')
+
+# '시' == 서울특별시 조건 충족 열 추출 : pop2019_seoul
+pop2019_seoul = pop2019_kt[pop2019_kt['시']=='서울특별시']
+
+# kt와 skt 유동인구 데이터 병합을 위해 필요한 열만 저장
+pop2019_all_kt = pop2019_kt[['일자','시군구','유동인구 수']]
+pop2019_all_skt = pop2019_skt[['일자','시군구','유동인구 수']]
+
+# pop2019_kt, pop2019_skt 데이터를 행 병합 : pop2019
+pop2019 = pd.concat([pop2019_all_kt,pop2019_all_skt])
+
+pop2019.head()
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
+
+<pre>
+<code>
+</code>
+</pre>
 
 <pre>
 <code>
