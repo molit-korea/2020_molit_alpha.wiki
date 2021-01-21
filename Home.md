@@ -1276,8 +1276,902 @@ np.corrcoef(pop2019_gu['고령_유동인구_2019'], pop2019_gu['전연령_유동
 array([[1.        , 0.89264262],
        [0.89264262, 1.        ]])
 
+
+### 결과 분석
+
+* 코로나 데이터에 결측치가 다수 존재. 확진자의 연령 구분이 어려움
+* 전체 확진자 수를 분석하는 대신 전체 유동인구와 60대 이상 고령 유동인구의 상관관계를 분석
+* 2019년, 2020년 1~5월 자치구별 유동인구 수를 전연령, 60대 이상 고령자로 나누어 둘의 상관관계를 분석
+* 2019년의 상관계수가 0.892 , 2020년의 상관계수가 0.896로, 매우 높은 상관관계가 있음을 확인
+
+**" 전체 유동인구가 많은 지역일수록 60대 이상의 고령 유동인구도 많다 "**
+
+## 시간대별 최대 고령 유동인구를 기록한 자치구 추출
+
 <pre>
 <code>
+# 2019년 시간대별 고령 유동인구 수 최대 자치구 
+
+# 사용할 데이터셋 : pop2019_old_kt, pop2019_old_skt
+
+# 필요한 열만 추출 후 변수에 저장
+pop2019_old_kt3 = pop2019_old_kt[['일자','시간대','시군구','유동인구 수']]
+pop2019_old_skt3 = pop2019_old_skt[['일자','시간대','시군구','유동인구 수']]
+
+# pop2019_old_kt3, pop2019_old_skt3 병합 : pop2019_old_time
+pop2019_old_time = pd.concat([pop2019_old_kt3,pop2019_old_skt3])
+
+# 고령 유동인구 데이터를 시간대별, 자치구별로 합산 후 재할당
+pop2019_old_time = pop2019_old_time.groupby(['시군구','시간대']).agg({'유동인구 수':np.sum})
+
+# 분석을 위해 인덱스 해제
+pop2019_old_time.reset_index(inplace=True)
+# pop2019_old_time.head()
+
+# 2019년 시간대별 최대 유동인구 추출 후 변수에 재할당
+pop2019_old_time_max = pop2019_old_time.groupby(pop2019_old_time.시간대)[['유동인구 수']].max()
+pop2019_old_time_max.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105258882-075f2a80-5bce-11eb-853b-57dbc1fab975.png)
+
+<pre>
+<code>
+# 시간, max에 해당되는 '시군구' 찾아서 반환하는 함수 : get_code() 
+def get_code(data, cnt, index):
+    mask = (data['유동인구 수']==cnt) & (data['시간대'] == index)
+    return data.loc[mask, '시군구'].values
+
+# 시간대별 고령 인구 최대 유동량에 해당하는 시군구 열 추가 함수 : add_col() 
+def add_col(data, time_data) :
+    adstrd_nm_list = []
+    # index(시간)와 max 전달하고 'adstrd_code' 받아서 리스트에 추가
+    for i, cnt in enumerate(time_data['유동인구 수'], 0):
+        adstrd_nm_list.append(get_code(data, cnt, time_data.index[i]).tolist()[0])
+        # 'adstrd_code' 리스트 값을 '시군구' 열로 추가    
+    time_data['시군구'] = adstrd_nm_list
+    
+# 함수 적용
+add_col(pop2019_old_time, pop2019_old_time_max)
+
+pop2019_old_time_max.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105259028-573df180-5bce-11eb-8884-7ea20637a238.png)
+
+<pre>
+<code>
+# 2020년 시간대별 고령 유동인구 수 최대 자치구 
+
+# 사용할 데이터셋 : pop2020_old_kt, pop2020_old_skt
+
+# 필요한 열만 추출 : pop2020_old_kt3, pop2020_old_skt3
+pop2020_old_kt3 = pop2020_old_kt[['일자','시간대','시군구','유동인구 수']]
+pop2020_old_skt3 = pop2020_old_skt[['일자','시간대','시군구','유동인구 수']]
+
+# 데이터 병합 : pop2020_old_time
+pop2020_old_time = pd.concat([pop2020_old_kt3,pop2020_old_skt3])
+
+pop2020_old_time.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105259138-8ce2da80-5bce-11eb-9d7c-fbc0c764d520.png)
+
+<pre>
+<code>
+# 고령 유동인구 데이터를 시간대별, 자치구별로 합산 후 재할당
+pop2020_old_time = pop2020_old_time.groupby(['시군구','시간대']).agg({'유동인구 수':np.sum})
+
+# 분석을 위해 인덱스 해제
+pop2020_old_time.reset_index(inplace=True)
+
+# 2020년 시간대별 최대 유동인구 추출 후 변수에 재할당
+pop2020_old_time_max = pop2020_old_time.groupby(pop2020_old_time.시간대)[['유동인구 수']].max()
+
+# 함수 적용
+add_col(pop2020_old_time, pop2020_old_time_max)
+
+pop2020_old_time_max.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105259269-d92e1a80-5bce-11eb-8de6-f72a28788f61.png)
+
+<pre>
+<code>
+# 2019, 2020 시간대별 최대 고령 유동인구가 기록된 자치구 그래프 그리기
+x = pop2020_old_time_max.index
+
+plt.figure(figsize=(10,8))
+plt.bar(x,-pop2020_old_time_max['유동인구 수']/10000, facecolor='#9999FF', edgecolor='white')
+plt.bar(x,pop2019_old_time_max['유동인구 수']/10000, facecolor='#ff9999', edgecolor='white')
+plt.xticks(x, pop2020_old_time_max.index)
+
+# 막대에 시군구 표시
+n = 0
+for x,y in zip(pop2019_old_time_max.index, pop2019_old_time_max['유동인구 수']/10000):
+    plt.text(x-0.1, y/1.5, pop2019_old_time_max['시군구'][n], rotation=90)
+    n += 1
+
+n = 0
+for x,y in zip(pop2020_old_time_max.index, pop2020_old_time_max['유동인구 수']/10000):
+    plt.text(x-0.1, -y/1.5, pop2020_old_time_max['시군구'][n], rotation=90)
+    n += 1
+
+plt.xlabel('시간대(1시간 단위)')
+plt.ylabel('최대 유동인구 수(만 명)')
+plt.title('2019년, 2020년 시간대별 최대 고령 유동인구 (1~5월)', size=15)
+plt.legend(['2020년','2019년'],loc=1,prop={'size': 15})
+plt.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105259443-26aa8780-5bcf-11eb-9878-4fb9d485ddf8.png)
+
+### 결과 분석
+
+* 2019, 2020년 모두 송파구와 강남구에서 가장 높은 고령 유동인구가 기록됨
+* 2020년도 기준, 개인 생활시간인 0시에서 7시까지, 17시에서 23시까지 송파구에서 가장 많은 고령 유동인구가 측정됨
+* 주요 활동시간인 9시에서 16시까지 강남구에서 가장 많은 고령 유동인구가 측정됨
+
+**" 송파, 강남 모두 유동인구 수가 높은 자치구지만, 송파구는 거주지의 성격을 띠고 강남구는 상업지의 성격을 띠고 있음 "**
+
+
+## 서울시 자치구별 유동인구와 코로나 확진자 수 상관관계 분석
+
+<pre>
+<code>
+# covid_PatientInfo
+# 서울만 추출
+covid_seoul = covid_PatientInfo[covid_PatientInfo['지방']=='서울']
+
+# 확진날짜 5월달 까지만 추출
+covid_seoul = covid_seoul[covid_seoul['확진날짜']<='2020-05-30']
+
+# 필요 컬럼만 추출
+covid_seoul = covid_seoul[['나이','지방','도시']]
+
+# 서울 자치구 기타로 된 데이터는 제외
+covid_seoul = covid_seoul[covid_seoul['도시'] !='기타']
+
+# 데이터 확인
+covid_seoul.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105259641-902a9600-5bcf-11eb-9c8f-41994b389a2a.png)
+
+<pre>
+<code>
+# 자치구별 전연령 확진자 수 
+covid_all = covid_seoul['도시'].value_counts()
+covid_all = pd.DataFrame(covid_all)
+
+# 자치구별 60세 이상 확진자 수
+# 결측치 제거
+covid_seoul.dropna(axis=0, inplace=True)
+
+# 나이 중 숫자만 비교하기 위해 추출
+covid_seoul['나이_int'] = covid_seoul['나이'].apply(lambda x : x[:-1]).astype('int')
+
+# 연령층 열 추가
+def age(x):
+    if x <= 10 : return '미성년자'
+    elif x <= 30: return '청년층'
+    elif x <= 50 : return '중년층'
+    else: return '고령층'
+        
+covid_seoul['연령층'] = covid_seoul['나이_int'].apply(age)
+
+# 고령층(60세 이상)만 추출
+covid_over_60 = covid_seoul[covid_seoul['연령층']=='고령층']
+
+# 자치구 기준으로 확진자 수 합치기
+covid_over_60 = covid_over_60['도시'].value_counts()
+covid_over_60 = pd.DataFrame(covid_over_60)
+
+# 서울시 자치구별 전연령 및 60세 이상 확진자 수
+# 데이터 병합
+covid_all_vs_60 = pd.concat([covid_all, covid_over_60], axis=1)
+covid_all_vs_60.columns = ['전연령','60세이상']
+
+# 결측치 0으로 변경
+covid_all_vs_60 = covid_all_vs_60.fillna(0)
+
+# 컬럼 추가
+covid_all_vs_60 = covid_all_vs_60.reset_index()
+covid_all_vs_60.rename(columns ={'index':'시군구'}, inplace=True)
+
+# 동구 구 > 동작구로 변경
+covid_all_vs_60['시군구'] = covid_all_vs_60['시군구'].replace('동구 구', '동작구')
+
+# 데이터 확인
+covid_all_vs_60.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105259775-c536e880-5bcf-11eb-8356-94328f758d8f.png)
+
+
+<pre>
+<code>
+# pop2019_gu와 covid_all_vs_60 병합 후 covid_num으로 저장
+covid_num = pd.merge(pop2019_gu, covid_all_vs_60, on='시군구')
+
+# covid_num 컬럼명 변경
+covid_num.columns = ['시군구', '전연령_유동인구_2019', '고령_유동인구_2019','전연령 확진자 수','고령 확진자 수']
+# covid_num.head()
+
+# 구를 기준으로 covid_num, pop2020_gu 병합
+pop19_20 = pd.merge(covid_num, pop2020_gu, on='시군구')
+
+pop19_20.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105259833-e4ce1100-5bcf-11eb-80cb-64af0f5f6637.png)
+
+<pre>
+<code>
+# 유동인구 수 증감률 열 추가
+# 열 이름 : 전연령 증감률, 고령 증감률
+pop19_20['전연령 증감률'] = round((pop19_20['전연령_유동인구_2020'] - pop19_20['전연령_유동인구_2019']) / pop19_20['전연령_유동인구_2019'] * 100, 2)
+pop19_20['고령 증감률'] = round((pop19_20['고령_유동인구_2020'] - pop19_20['고령_유동인구_2019']) / pop19_20['고령_유동인구_2019'] * 100, 2)
+
+# 열 순서 변경
+pop19_20 = pop19_20[['시군구', '전연령_유동인구_2019', '고령_유동인구_2019', '전연령_유동인구_2020', 
+                     '고령_유동인구_2020','전연령 증감률', '고령 증감률', '전연령 확진자 수', '고령 확진자 수']]
+pop19_20.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105260419-21e6d300-5bd1-11eb-8149-ea7bab5b7f67.png)
+
+
+<pre>
+<code>
+# 사용할 데이터셋 : pop19_20
+pop19_20.sort_values('전연령 확진자 수', ascending=False).head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105260506-3f1ba180-5bd1-11eb-8722-5b385e6aa79c.png)
+
+<pre>
+<code>
+# 도시=기타 제외한 누적 확진자 수와 2019년 고령 유동인구 상관관계 분석
+sns.lmplot(x='전연령 확진자 수', y='전연령_유동인구_2019',
+          data=pop19_20, height=8, scatter_kws={'color': 'red'}, line_kws={'color': 'red'})
+plt.title("2019년 유동인구 수와 2020년 확진자 수 상관관계(1~5월)", size = 15)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105260653-86099700-5bd1-11eb-966c-1c8bacada270.png)
+
+<pre>
+<code>
+# 구체적인 상관계수 확인
+np.corrcoef(pop19_20['전연령 확진자 수'], pop19_20['전연령_유동인구_2019'])
+# 결과 : 높은 상관관계 존재
+</code>
+</pre>
+
+array([[1.        , 0.77714857],
+       [0.77714857, 1.        ]])
+
+<pre>
+<code>
+# 자치구별 1~5월 고령 유동인구 수와 확진자 수 상관관계 분석
+sns.lmplot(x='전연령 확진자 수', y='고령_유동인구_2019',
+          data=pop19_20, height=8, scatter_kws={'color': 'red'}, line_kws={'color': 'red'})
+plt.title("2019년 고령 유동인구 수와 2020년 확진자 수 상관관계(1~5월)", size = 15)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105260768-b8b38f80-5bd1-11eb-8b32-d5c70ca5ba91.png)
+
+<pre>
+<code>
+# 구체적인 상관관계 분석
+np.corrcoef(pop19_20['전연령 확진자 수'], pop19_20['고령_유동인구_2019'])
+# 결과 : 높은 상관관계 존재
+</code>
+</pre>
+
+array([[1.        , 0.74672829],
+       [0.74672829, 1.        ]])
+
+
+### 결과 분석
+
+* 자치구별 2019년 전체 유동인구, 고령 유동인구와 2020년 코로나 확진자 수 간의 상관관계를 분석
+* 전체 유동인구와의 상관계수가 0.777, 고령 유동인구와 상관계수는 0.746
+
+**" 유동인구가 많은 지역일수록 확진자 수도 많다는 사실을 확인. 가설이 검증됨 "**
+
+
+<pre>
+<code>
+# 위 데이터를 산점도로 표현
+fig = px.scatter(data_frame=pop19_20, x='전연령 확진자 수', y='고령_유동인구_2019', color='시군구',
+                title = "자치구별 2019년 고령 유동인구 수와 2020년 확진자 수 산점도 (1~5월)")
+fig.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105260923-03350c00-5bd2-11eb-96dc-2f94681c13aa.png)
+
+### 결과 분석
+
+* 그래프 상에서 우측 상위 자치구를 주목
+* 확진자 수도 많으면서 유동인구도 많은 지역
+
+**" 강남구, 관악구, 송파구, 강서구, 서초구 = 코로나 감염 위험 지역으로 상정 "**
+
+
+# 5. 유동인구와 지하철 이용인원간의 상관관계 분석
+
+## 서울시 자치구별 유동인구와 지하철 이용률 상관관계 분석
+
+<pre>
+<code>
+# 서울시 자치구별 연도별 지하철 이용인원 추출
+subway=senior_card_sub.pivot_table('이용 인원','시군구','년도',aggfunc='sum')
+subway=subway.sort_values([2019],ascending=[False])
+
+# pop19_20에서 고령 유동인구수만 추출하여 pop19_20_old로 저장
+pop19_20_old = pop19_20[['시군구','고령_유동인구_2019', '고령_유동인구_2020']]
+pop19_20_old
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105261452-0381d700-5bd3-11eb-9026-345675b68dc5.png)
+
+<pre>
+<code>
+# subway, pop19_20_old 병합하여 gu_old로 저장
+gu_old = pd.merge(subway, pop19_20_old, on = '시군구')
+
+# 칼럼명 변경
+gu_old.columns = ['시군구','지하철_이용량_2019', '지하철_이용량_2020',
+                  '고령_유동인구_2019', '고령_유동인구_2020']
+# 결과 확인
+gu_old
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105261527-244a2c80-5bd3-11eb-8d70-bbd760605213.png)
+
+<pre>
+<code>
+# 지역구별 고령자의 2019년 유동인구 수와 지하철 이용량 상관관계 그래프 작성
+sns.lmplot(x='고령_유동인구_2019', y='지하철_이용량_2019',
+          data=gu_old, height=8, scatter_kws={'color': 'green'}, line_kws={'color': 'green'})
+plt.title('2019년 자치구별 고령 유동인구와 지하철 이용량 상관관계 (1~5월)', size = 15)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105262336-6ffcd600-5bd3-11eb-9b82-80d922258182.png)
+
+<pre>
+<code>
+# 구체적인 상관계수 확인
+np.corrcoef(gu_old['고령_유동인구_2019'], gu_old['지하철_이용량_2019'])
+# 결과 : 높은 상관관계가 존재
+</code>
+</pre>
+
+array([[1.       , 0.8595286],
+       [0.8595286, 1.       ]])
+
+<pre>
+<code>
+# 지역구별 고령자의 2020년 유동인구 수와 지하철 이용량 상관관계 그래프 작성
+sns.lmplot(x='고령_유동인구_2020', y='지하철_이용량_2020',
+          data=gu_old, height=8, scatter_kws={'color': 'green'}, line_kws={'color': 'green'})
+plt.title('2020년 자치구별 고령 유동인구와 지하철 이용량 상관관계 (1~5월)', size = 15)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105263256-ae929080-5bd3-11eb-9a27-6e517b03a58c.png)
+
+<pre>
+<code>
+# 구체적인 상관관계 확인
+np.corrcoef(gu_old['고령_유동인구_2020'], gu_old['지하철_이용량_2020'])
+# 결과 : 높은 상관관계가 존재
+</code>
+</pre>
+
+array([[1.        , 0.84387036],
+       [0.84387036, 1.        ]])
+
+
+# 6. 유동인구, 지하철 이용인원 모두 많은 구를 선정하고 해당 자치구의 지하철역 추출
+
+## 2019년, 2020년 자치구별 고령자의 유동인구 및 지하철 이용인원 비교
+
+<pre>
+<code>
+# 2019년 고령 유동인구수가 많은 상위 5개 구 그래프 작성
+# 사용할 데이터셋 : pop19_20
+pop19_20.sort_values(by='고령_유동인구_2019',ascending=False).head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105264624-00d3b180-5bd4-11eb-9d95-d95f9ddb8d44.png)
+
+<pre>
+<code>
+# 2019년 60세 이상 고령 유동인구 수 상위 5개 구 (1~5월)
+x = range(0,5)
+
+pop19_20.sort_values(by='고령_유동인구_2019',ascending=False).head(5)['고령_유동인구_2019'].plot(kind='barh', color='yellowgreen', figsize=(8,6))
+plt.yticks(x, pop19_20.sort_values(by='고령_유동인구_2019',ascending=False).시군구)
+
+plt.xlabel('유동인구 수(명)')
+plt.ylabel('자치구')
+plt.title('2019년 60세 이상 고령 유동인구 수 상위 5개 구 (1~5월)', size=15)
+plt.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105265159-206ada00-5bd4-11eb-9c24-478f1d5afeba.png)
+
+
+<pre>
+<code>
+# 2020년 60세 이상 고령 유동인구 수 상위 5개 구 (1~5월)
+x = range(0,5)
+
+pop19_20.sort_values(by='고령_유동인구_2020',ascending=False).head(5)['고령_유동인구_2020'].plot(kind='barh', color='orange', figsize=(8,6))
+plt.yticks(x, pop19_20.sort_values(by='고령_유동인구_2020',ascending=False).시군구)
+
+plt.xlabel('유동인구 수(명)')
+plt.ylabel('자치구')
+plt.title('2020년 60세 이상 고령 유동인구 수 상위 5개 구 (1~5월)', size=15)
+plt.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105265519-44c6b680-5bd4-11eb-978c-62f848848cb7.png)
+
+### 결과 분석
+
+* 전체적인 이용인원의 변화 거의 없음.
+* 유동인구가 많은 상위 5개 구의 순위는 약간 바뀌었지만 2019년의 top5 구가 2020년에도 그대로 유지
+
+
+## 서울시 자치구별 고령자의 지하철역 이용 현황 분석
+
+
+<pre>
+<code>
+# 지하철 이용인원 상위 10개, 하위 5개 구( 2019, 2020년 비교)
+sub_year_sum = senior_card_sub.pivot_table('이용 인원','시군구','년도', aggfunc='sum')
+# sub_year_sum
+
+senior_pop_large_19 = pd.DataFrame(sub_year_sum[2019].sort_values(ascending=False).head())
+senior_pop_large_19.reset_index(inplace=True)
+senior_pop_large_19.rename(columns = {2019:'이용인원'}, inplace=True)
+# senior_pop_large_19
+
+senior_pop_large_20 = pd.DataFrame(sub_year_sum[2020].sort_values(ascending=False).head())
+senior_pop_large_20.reset_index(inplace=True)
+senior_pop_large_20.rename(columns = {2020:'이용인원'}, inplace=True)
+# senior_pop_large_20
+</code>
+</pre>
+
+
+<pre>
+<code>
+# 구별 고령자의 지하철 이용인원 – 2019년, 2020년 비교
+np.random.seed(0)
+
+plt.figure(figsize=(15,10))
+
+plt.subplot(221)
+sns.barplot(x='이용인원', y='시군구', data=senior_pop_large_19, palette='Reds_d')
+plt.title("2019년 고령자 지하철 이용인원 top5", fontsize=21)
+
+plt.subplot(222)
+sns.barplot(x='이용인원', y='시군구', data=senior_pop_large_20, palette='Blues_d')
+plt.title("2020년 고령자 지하철 이용인원 top5", fontsize=21)
+
+# 플롯 간의 간격을 자동으로 맞춤
+plt.tight_layout()
+plt.show()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105267381-cae2fd00-5bd4-11eb-9234-e8f0f9581f0d.png)
+
+
+## 결과 해석
+
+* 전체적인 이용인원은 모두 줄었지만, 고령자 지하철 이용인원이 많은 구 top5 순위는 변화 없음
+* 송파구, 강남구, 노원구, 강서구, 은평구 순
+
+### 유동인구와 지하철 이용인원 모두 top5인 구 확인
+
+=> 송파구, 강남구, 노원구, 강서구
+
+
+## 서울시 자치구별 집단감염 확진자 수 분석
+
+<pre>
+<code>
+# 코로나 집단감염 데이터 전처리 : Case.csv
+
+# 'Case.csv' 데이터 불러오기 : covid_infection
+covid_infection = pd.read_csv('../data/Case.csv', sep=',')
+
+# 칼렴 이름 변경
+columns = ['감염 사례의 ID', '지방', '도시', '집단감염 여부', '감염 위치',
+           '누적 확진자 수' ,'위도', '경도'] 
+
+covid_infection.columns = columns
+
+# 수도권만 추출
+covid_infection = covid_infection.loc[(covid_infection['지방'] == '서울')]
+
+# 위경도 값 없는 결측값 제외
+covid_infection = covid_infection[covid_infection['위도'] != '-']
+
+# 불필요한 열 삭제
+covid_infection.drop(['감염 사례의 ID', '집단감염 여부'], 
+                     axis=1,inplace=True)
+
+# 형변환
+covid_infection = covid_infection.astype({'누적 확진자 수': 'float'},)
+covid_infection['위도'] = pd.to_numeric(covid_infection['위도'])
+covid_infection['경도'] = pd.to_numeric(covid_infection['경도'])
+
+covid_infection.head()</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105268142-0382d680-5bd5-11eb-856d-ffc44da829c2.png)
+
+
+<pre>
+<code>
+# googlemaps : 구글 키 설정
+gmaps_key = "AIzaSyDT-R4SNhLWD9rOiU9OqKzR1eIqxbPwbGI" # 코드 실행 시 구글키 입력 
+gmaps = googlemaps.Client(key=gmaps_key)
+</code>
+</pre>
+
+<pre>
+<code>
+# 파일 불러와서 저장 : covid_group_map, covid_group_map_mk, 
+covid_group_map = pd.read_csv('../data/Case.csv', sep=',')
+covid_group_map_mk = pd.read_csv('../data/Case.csv', sep=',')
+
+# 칼렴 이름 변경
+columns = ['감염 사례의 ID', '지방', '도시', '집단감염 여부', '감염 위치',
+           '누적 확진자 수' ,'위도', '경도'] 
+covid_group_map.columns = columns
+covid_group_map_mk.columns = columns
+
+# covid_infection 데이터 복사 : covid_group_map, covid_group_map_mk
+covid_group_map = covid_group_map[(covid_group_map['지방'] == '서울') 
+                                    & (covid_group_map['도시'] != '-') 
+                                    & (covid_group_map['도시'] != '타도시')].sort_values(by='도시')
+covid_group_map_mk = covid_group_map_mk[(covid_group_map_mk['지방'] == '서울') 
+                                    & (covid_group_map_mk['도시'] != '-') 
+                                    & (covid_group_map_mk['도시'] != '타도시')].sort_values(by='도시')
+
+covid_group_map.head()
+covid_group_map_mk.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105268279-4349be00-5bd5-11eb-8da9-fb412fe298f3.png)
+
+<pre>
+<code>
+# 감염 장소별 누적 확진자 수 도출
+covid_group_map.drop(['위도', '경도'], axis=1, inplace=True)
+covid_group_map.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105268414-8b68e080-5bd5-11eb-97ab-abaa980af8f1.png)
+
+<pre>
+<code>
+# 집단감염 지역 누적 확진자 수 합
+# 지도 데이터로 활용 : covid_group_map_sum
+covid_group_map_sum = covid_group_map.groupby(by=['도시']).sum()
+covid_group_map_sum.drop(['감염 사례의 ID', '집단감염 여부'], axis=1, inplace=True)
+covid_group_map_sum.sort_values(by='누적 확진자 수', ascending=False)
+# covid_group_map_sum.head()
+
+# 마커 데이터로 활용 : covid_group_map_mk
+covid_group_map_mk = covid_group_map_mk.loc[(covid_group_map_mk['위도'] != '-')]
+covid_group_map_mk.set_index('도시', inplace=True)
+covid_group_map_mk.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105268479-ad626300-5bd5-11eb-8d07-f6a1a1b4e607.png)
+
+<pre>
+<code>
+# 서울시 구별 경계선을 그리기 위한 json 파일
+geo_path = '../data/02. skorea_municipalities_geo_simple.json'
+geo_path
+# 한글 지명 때문에 utf-8로 인코딩해서 사용
+geo_str = json.load(open(geo_path, encoding='utf-8'))
+# geo_str
+</code>
+</pre>
+
+<pre>
+<code>
+# 자치구별 집단감염 확진자 인원 분포 : covid_infection_sum_map
+covid_group_sum_map = folium.Map(location = [37.5502, 126.982],
+                                 zoom_start = 11,
+                                 tiles='cartodbpositron')
+
+plugins.Fullscreen(position='topright', 
+                   title='Expand me', 
+                   title_cancel='Exit me', 
+                   force_separate_button=True).add_to(covid_group_sum_map) 
+
+
+folium.Choropleth(geo_data = geo_str,
+                  data = covid_group_map_sum['누적 확진자 수'],
+                  columns = [covid_group_map_sum.index, 
+                             covid_group_map_sum['누적 확진자 수']],
+                  fill_color="OrRd", #PiYG YlGnBu, BuPu, YlOrBr, PuBuGn
+                  key_on='feature.id',
+                  legend_name='집단감염으로 인한 확진자 수').add_to(covid_group_sum_map)
+
+
+for n in range(len(covid_group_map_mk.index)) :
+        folium.Marker([covid_group_map_mk['위도'][n], covid_group_map_mk['경도'][n]],
+                      icon=folium.Icon(color='black'),
+                      tooltip = covid_group_map_mk['감염 위치'][n] 
+                      + " (" + str(covid_group_map_mk['누적 확진자 수'][n]) + "명)"
+                     ).add_to(covid_group_sum_map)
+covid_group_sum_map                                  
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105268618-e8649680-5bd5-11eb-9c5d-d019a62d0907.png)
+
+## 서울시 자치구별 고령자의 지하철 이용이 많은 자치구 분석
+
+### 전처리1 : 정류장 데이터 및 이용현황 데이터 가공
+
+* 서울 지하철역(정류장) 데이터('stationIDs.csv') 가공
+* 60대 이상 노인 서울 지하철 이용현황 데이터('senior_card_sub.csv') 가공
+
+### 전처리2 : Choropleth 시각화 위한 지도 및 마커 데이터 만들기
+
+* 지도 데이터 변수 만들기: 지하철역 및 법정동 주소 추출('seoul_station_20_tot')
+* 마커 데이터 변수 만들기(seoul_station_2020_mk)
+
+### 시각화 : Choropleth를 활용한 역별 이용인원을 나타낸 단계구분도 구성
+
+<pre>
+<code>
+# 정류장 데이터 및 이용현황 데이터 가공
+
+# 사용할 데이터셋 : stationIDs.csv, senior_card_sub.csv
+# 정류장 데이터 불러오기
+stationid=pd.read_csv('../data/가공/stationIDs.csv',
+                        encoding='euc-kr',sep=',', index_col=0, header=0)
+# stationid.head()
+
+# '정류장 ID' 열 중복값 제거 : final_stationid
+final_stationid = stationid.drop_duplicates('정류장 ID')
+
+# '정류장 ID' 데이터의 불필요한 열 삭제 : 시도코드 제거
+del final_stationid['시도 코드']
+final_stationid.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105268803-2cf03200-5bd6-11eb-85ce-193d750b05a5.png)
+
+
+<pre>
+<code>
+# 이용현황 데이터 불러오기
+senior_card = pd.read_csv('../data/가공/senior_card_sub_1.csv', 
+                           encoding='euc-kr', sep=',',header=0)
+senior_card
+
+# 고령자 지하철 데이터의 불필요한 열 삭제
+# 년도, 년월, 운행일자, 정류장ID, 시군구코드, 이용지역코드, 이용인원
+senior_card.drop(['요일 구분', '이용자 유형 코드', '정산사 ID', '정산 지역 코드', 
+                  '교통수단 구분 코드', '노선 ID', '시도 코드'], axis = 1, inplace = True)
+senior_card.head()
+</code>
+</pre>
+
+<pre>
+<code>
+C:\Anaconda3\lib\site-packages\IPython\core\interactiveshell.py:3071: DtypeWarning:
+
+Columns (8) have mixed types.Specify dtype option on import or set low_memory=False.
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105269179-c61f4880-5bd6-11eb-8f37-4db992d8398c.png)
+
+
+<pre>
+<code>
+# senior_card, final_stationid 병합 : senior_station_total
+senior_station_total = pd.merge(senior_card, final_stationid, how='outer', on='정류장 ID')
+
+# 열 이름 변경 : 시군구 코드, 지하철 역명
+senior_station_total = senior_station_total.rename(columns={'시군구 코드_x' : '시군구 코드', '정류장 명칭' : '역명' })
+
+# 필요없는 열 제거 : 시군구 코드_y, 정류장 ID, 년월, 운행일자
+senior_station_total.drop(['시군구 코드_y', '정류장 ID', '년월', '운행 일자'], axis=1, inplace=True)
+                          
+# 결측값 제거 : NaN 있는 것은 전부 제거
+senior_station_total = senior_station_total.dropna(how='any')
+
+# 지하철 역명 라인 뺴고 역명만 도출
+station = []
+for a in range(len(senior_station_total['역명'])) : 
+    station.append(senior_station_total['역명'][a].split('[')[0])
+# print(station)
+senior_station_total['역명'] = station
+
+# senior_station_total 데이터형변환
+senior_station_total = senior_station_total.astype({'년도' : 'int', '시군구 코드': 'int', 
+                                                    '이용 지역 코드' : 'int', '이용 인원' : 'int'})
+senior_station_total.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105269179-c61f4880-5bd6-11eb-8f37-4db992d8398c.png)
+
+<pre>
+<code>
+# Choropleth 시각화 위한 지도 및 마커 데이터 만들기
+
+# 지도 데이터 변수 만들기 : seoul_station_20_tot
+# 이용지역코드 데이터('DD_AREA.dat') 불러오기
+seoul_area = pd.read_csv('../data/DD_AREA.dat', header=None, sep='|')
+
+# 서울 지역만 추출
+seoul_area = seoul_area[(seoul_area[1] == 11)]
+
+# 불필요한 열 삭제
+seoul_area.drop([0,1,4], axis=1, inplace=True)
+
+# 열 이름 변경
+seoul_area = seoul_area.rename(columns= {2 : '시군구 코드', 3 : '이용 지역 코드', 5 : '구', 6 : '동'})
+
+# senior_card , final_stationid 병합 : seoul_station
+seoul_station = pd.merge(seoul_area, senior_station_total, how='outer', on= '이용 지역 코드')
+
+# 불필요한 열 삭제 
+seoul_station.drop(['시군구 코드_x','시군구 코드_y'], axis=1, inplace=True)
+
+# 결측값 제거 : NaN
+seoul_station = seoul_station.dropna(how='any')
+seoul_station.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105270301-e6500700-5bd8-11eb-820b-a779611d840f.png)
+
+<pre>
+<code>
+# 2020년 데이터 추출 : seoul_station_20_tot
+seoul_station_20_tot = seoul_station[(seoul_station['년도'] == 2020)]
+
+# 년도, 이용 지역 코드 삭제
+del seoul_station_20_tot['이용 지역 코드']
+del seoul_station_20_tot['년도']
+
+# 년도 별 합계 구하기
+seoul_station_20_tot = seoul_station_20_tot.groupby(by='구').sum()
+
+# 이용 인원 기준으로 내림차순 정렬
+seoul_station_20_tot.sort_values(by='이용 인원', ascending=False).head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105270456-26af8500-5bd9-11eb-93c2-4b7b2ea09bdb.png)
+
+
+<pre>
+<code>
+# 마커 데이터 변수 만들기 : seoul_station_2020_mk
+
+# 위경도 데이터 만들기
+# 이용 지역 코드 중복값 제거
+seoul_station_geo = seoul_station.drop_duplicates('이용 지역 코드')
+
+# geocode로 위경도 불러오기
+station_lat = [] # 위도
+station_lng = [] # 경도
+
+for name in seoul_station_geo['동'] : 
+    tmp = gmaps.geocode(name, language='ko')
+    tmp_loc = tmp[0].get('geometry')
+    station_lat.append(tmp_loc['location']['lat'])
+    station_lng.append(tmp_loc['location']['lng'])
+    
+# 경도, 위도 열 추가
+seoul_station_geo['lat'] = station_lat
+seoul_station_geo['lng'] = station_lng
+seoul_station_geo.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105270734-a2113680-5bd9-11eb-8f46-802a71aefa93.png)
+
+<pre>
+<code>
+# 역별 이용인원 데이터 변수 재정의 : 역별 이용 인원 합계 도출
+# - 변수 재정의 : seoul_station_2020_a, seoul_station_2020_b
+# 이용인원 년도별로 구분
+seoul_station_2020 = seoul_station.loc[seoul_station['년도'] == 2020]
+
+# 이용 지역 코드 + 역명 : seoul_station_2020_a
+seoul_station_2020_a = seoul_station.loc[seoul_station['년도'] == 2020]
+
+# 이용 지역 코드 + 이용 인원 : seoul_station_2020_b
+seoul_station_2020_b = seoul_station.loc[seoul_station['년도'] == 2020]
+seoul_station_2020_b.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105270835-c53be600-5bd9-11eb-9bc5-d9bc62dfaa06.png)
+
+
+<pre>
+<code>
+# 이용 지역 코드 + 역명 : seoul_station_2020_a 
+# 불필요한 열 삭제
+del seoul_station_2020_a['이용 인원']
+del seoul_station_2020_a['년도']
+
+# 중복값 제거
+seoul_station_2020_a = seoul_station_2020_a.drop_duplicates('이용 지역 코드')
+
+# '이용 지역 코드' 인덱싱
+seoul_station_2020_a = seoul_station_2020_a.set_index('이용 지역 코드')
+seoul_station_2020_a.head()
+
+# 이용 지역 코드 + 이용 인원 : seoul_station_2020_b 
+seoul_station_2020_b = seoul_station_2020.groupby(by=['이용 지역 코드']).sum()
+
+# 불필요한 열 삭제
+del seoul_station_2020_b['년도']
+seoul_station_2020_b.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105270959-fd432900-5bd9-11eb-8796-affb4ae3d8b0.png)
+
+
+<pre>
+<code>
+# seoul_station_2020_a + seoul_station_2020_b 데이터 병합 : seoul_station_2020_mk 
+seoul_station_2020_mk = pd.merge(seoul_station_2020_a, seoul_station_2020_b, 
+                                  how='outer', on=['이용 지역 코드'])
+# 경도, 위도 열 추가
+seoul_station_2020_mk['lat'] = station_lat
+seoul_station_2020_mk['lng'] = station_lng
+
+# '구'로 인덱싱
+seoul_station_2020_mk = seoul_station_2020_mk.set_index('구')
+seoul_station_2020_mk.head()
 </code>
 </pre>
 
@@ -1291,32 +2185,4 @@ array([[1.        , 0.89264262],
 </code>
 </pre>
 
-<pre>
-<code>
-</code>
-</pre>
 
-<pre>
-<code>
-</code>
-</pre>
-
-<pre>
-<code>
-</code>
-</pre>
-
-<pre>
-<code>
-</code>
-</pre>
-
-<pre>
-<code>
-</code>
-</pre>
-
-<pre>
-<code>
-</code>
-</pre>
