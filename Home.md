@@ -2175,14 +2175,127 @@ seoul_station_2020_mk.head()
 </code>
 </pre>
 
+![](https://user-images.githubusercontent.com/38639197/105271104-44c9b500-5bda-11eb-9320-6f747e62a86d.png)
+
 <pre>
 <code>
+# 역별 이용인원을 나타낸 단계구분도 만들기
+
+# 역별 이용 인원 많은 순으로 단계구분도
+seoul_station_2020_map = folium.Map(location = [37.5502, 126.982],
+                                 zoom_start = 10.5,
+                                 tiles='cartodbpositron')
+
+# 전체 화면 불러오기
+plugins.Fullscreen(position='topright', 
+                   title='Expand me', 
+                   title_cancel='Exit me', 
+                   force_separate_button=True).add_to(seoul_station_2020_map) 
+
+# 자도
+folium.Choropleth(geo_data = geo_str,
+                  data = seoul_station_20_tot['이용 인원'],
+                  columns = [seoul_station_20_tot.index, '이용 인원'],
+                  fill_color="PuBuGn",#YlOrB, PuBuGn
+                  key_on='feature.id').add_to(seoul_station_2020_map)
+
+# 마커
+for n in range(len(seoul_station_2020_mk.index)) : 
+    folium.CircleMarker(location = [seoul_station_2020_mk['lat'][n], 
+                                    seoul_station_2020_mk['lng'][n]],
+                        radius = seoul_station_2020_mk['이용 인원'][n]*0.00005, 
+                        color='ffffgg', fill_color='ffffgg',
+                        popup = [seoul_station_2020_mk['역명'][n], 
+                                 seoul_station_2020_mk['이용 인원'][n]]
+                 ).add_to(seoul_station_2020_map)    
+    
+seoul_station_2020_map
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105271237-7e9abb80-5bda-11eb-987a-d12972c840db.png)
+
+
+
+# 7. 제언 : 향후 활용 방안
+
+## 태그리스(Tagless) : 우대자용 게이트 시범운행 구 지정
+
+### 태그리스(Tagless) 게이트(출처: 서울교통공사)
+
+* 2023년 서울지하철 1~8호선 전 역에 교통카드를 찍지 않고 개찰구를 통과만 해도 요금이 자동 결제되는‘100% 비접촉식 게이트’도입 예정
+* 2021년 우대자용 게이트에 시범 구축-> 2022년 게이트 개소 당 1개 통로 구축(556개소)-> 2023년 전체 게이트 확대(약 3340 통로)
+
+### 정부 정책 활용 방안: 고령자 유동인구, 지하철 이용량 많은 구 시범 운행 거점으로 제시
+
+* 고령자 유동인구가 많고 고령자 지하철 이용량이 많았던 4구(강남,송파,노원,강서구)에 우선적으로 설치
+
+1) 노원구,강서구: 이용량이 많은 역 중심
+
+* 고령자 지하철 이용량이 전체 역 중 1,3위를 차지하는 당고개역(노원구), 우장산역(강서구)와 같이 자치구 내 지하철 이용이 편중된 역 우선 설치
+
+2) 강남구,송파구: 전체 지하철 역 균등하게 설치
+
+* 고령자는 강남구, 송파구 내 모든 지하철역 비슷하게 이용,
+
+* 송파&강남구는 고령자 지하철 이용량이 1,2위였던만큼 자치구 내 모든 역에 전체적으로 설치
+
+### 정부 정책 활용 방안: 태그리스 게이트 사용 교육
+
+* 태그리스 게이트 사용시 어플리케이션,블루투스 사용법에 대한 숙지 필요
+* 하지만 고령층 모바일 서비스 이용에 취약
+* 앞선 4개 구 노인여가시설 활용
+
+
+<pre>
+<code>
+# 앞서 게이트를 설치한 4구(강남,송파,노원,강서구)의 노인 여가시설 보유량 확인
+
+# 서울특별시 노인여가시설 현황 파일 불러오기
+senior_center = pd.read_excel('../data/서울시 노인여가 복지시설 (구별) 통계.xlsx', encoding='euc-kr')
 </code>
 </pre>
 
 <pre>
 <code>
+# 필요없는 행, 열 정리
+#     - 노인복지관 종사자수 열 삭제
+#     - 열 이름과 중복된 행 삭제
+senior_center.drop(['기간','노인복지관.1'], axis=1, inplace=True)
+senior_center.drop([0,1], inplace=True)
+senior_center.set_index('자치구', inplace=True)
+</code>
+</pre>
+
+<pre>
+<code>
+# 시설합계를 기준으로 정렬
+senior_center.sort_values('시설합계', inplace=True)
+</code>
+</pre>
+
+<pre>
+<code>
+# 그래프 시각화
+senior_center[['노인복지관','경로당','노인교실']].plot(kind='barh', stacked=True, rot=0, figsize=(8,8))
+plt.title("서울시 노인여가시설 개수", fontsize=18)
+# plt.box(False)
+plt.show()
 </code>
 </pre>
 
 
+![](https://user-images.githubusercontent.com/38639197/105271475-e7823380-5bda-11eb-8d22-290997f6856f.png)
+
+### 정부 정책 활용 방안: 태그리스 게이트 사용 교육
+
+* 노원구, 강서구, 강남구, 송파구는 지하철 이용인원과 유동인구가 상위권인 동시에
+* 서울시 노인여가시설 개수 역시 상위 10위권 내에 포함
+* 특히 노원, 강서구는 노인여가시설 개수로 서울권 내 1,2위임.
+* 따라서 이 4개 구의 노인여가시설과 연계하여 테그리스 게이트 설치 및 사용 교육 실시 권장
+
+
+
+***
+
+### 본 저작물의 저작권은 Apache License v2.0을 따릅니다
